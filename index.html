@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>上傳人頭變球</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: black;
+    }
+    canvas {
+        display: block;
+    }
+    #upload {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 10;
+    }
+</style>
+</head>
+<body>
+
+<input type="file" id="upload" accept="image/*">
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const upload = document.getElementById("upload");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let img = new Image();
+let imageLoaded = false;
+
+// 球參數
+let x = 200;
+let y = 200;
+let radius = 80;
+let dx = 4;
+let dy = 3;
+
+// 上傳圖片
+upload.addEventListener("change", function(event) {
+    const file = event.target.files[0];
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        img.src = e.target.result;
+    };
+
+    if (file) {
+        reader.readAsDataURL(file);
+    }
+});
+
+img.onload = function() {
+    imageLoaded = true;
+};
+
+// 畫球
+function drawBall() {
+    if (!imageLoaded) return;
+
+    ctx.save();
+
+    // 建立圓形遮罩
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    // 畫圖片
+    ctx.drawImage(img, x - radius, y - radius, radius*2, radius*2);
+
+    // 球面光影
+    let gradient = ctx.createRadialGradient(
+        x - radius/3, y - radius/3, radius/5,
+        x, y, radius
+    );
+    gradient.addColorStop(0, "rgba(255,255,255,0.4)");
+    gradient.addColorStop(1, "rgba(0,0,0,0.6)");
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function update() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawBall();
+
+    // 邊界反彈
+    if (x + radius > canvas.width || x - radius < 0) {
+        dx = -dx;
+    }
+
+    if (y + radius > canvas.height || y - radius < 0) {
+        dy = -dy;
+    }
+
+    x += dx;
+    y += dy;
+
+    requestAnimationFrame(update);
+}
+
+update();
+
+// 視窗縮放
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
